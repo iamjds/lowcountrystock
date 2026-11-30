@@ -1,11 +1,31 @@
 # Lowcountry Stock: custom WordPress theme
 
-Classic (PHP) WooCommerce theme in [`lowcountry-stock/`](lowcountry-stock/). It covers the full build scope from the Notion SoW: the upload pipeline, the stock-site front end, licensing, checkout and delivery, and the admin workflow.
+Classic (PHP) WooCommerce theme for **Lowcountry Stock**, a stock photo and video marketplace for Kathleen Stetter (Lowcountry Tide Photography). The theme files live at the **repository root**. It covers the full build scope from the Notion SoW: the upload pipeline, the stock-site front end, licensing, checkout and delivery, and the admin workflow.
+
+**Goal:** Kathleen uploads a finished photo or video once, fills in a short checklist, and the asset is for sale with watermarked previews, two license tiers, and protected, verified downloads. The admin side has to stay simple enough for a non-technical owner (or a future assistant).
+
+## Dependencies
+
+| Dependency | Notes |
+|---|---|
+| WordPress 6.4+ | Tested up to 6.8 |
+| PHP 7.4+ | 8.2 recommended |
+| WooCommerce 8.5+ | Required. Without it the theme shows an admin notice and the catalog, licensing, checkout, and downloads modules don't load (`functions.php`) |
+| Cloudinary account | Stores masters and generates previews. Plan file-size limits matter for large video (see "Still needed") |
+| A WooCommerce payment gateway | e.g. WooPayments or Stripe |
+| Google Fonts | Fraunces + Inter, loaded in `inc/setup.php` |
+
+There is **no build step**: no npm, Composer, or bundler. CSS and JS in `assets/` are hand-written and served as-is, so don't add a `dist/` folder or compiled files.
+
+## Environments
+
+- **Staging:** Flywheel, `https://lowcountrystock.flywheelsites.com` (wp-admin at `/wp-admin`). Kathleen tests here with her own `kathleen` login.
+- Never commit credentials. Cloudinary keys go in `wp-config.php` on each server (see Install).
 
 ## Install
 
 1. WordPress 6.4+, PHP 7.4+ (8.2 recommended), **WooCommerce 8.5+** active.
-2. Zip or copy `lowcountry-stock/` into `wp-content/themes/` and activate it. Activation:
+2. Copy the repository contents (everything except `.git`) into `wp-content/themes/lowcountry-stock/` and activate it. Activation:
    - creates the launch categories: Marsh, Beach, Downtown / Historic, Wildlife, Waterways, Landscapes
    - seeds the filter terms (media type, orientation, resolution, drone)
    - creates **draft** pages (License Terms, FAQ, About, Contact). Nothing unapproved goes public.
@@ -36,6 +56,8 @@ Classic (PHP) WooCommerce theme in [`lowcountry-stock/`](lowcountry-stock/). It 
 - The master is stored as `type=authenticated`, so it has no public URL.
 - Eager, async transformations create every preview at upload time.
 - WordPress then reads the authoritative details from the Cloudinary Admin API and saves the technical values: media type, orientation, resolution, dimensions, duration, format, size, and camera. Drone footage is auto-detected from DJI/Autel/etc. metadata or `DJI_` filenames.
+- **Resolution has two forms.** For display (asset page, checklist, admin list) photos show the **exact megapixels**, e.g. `24.2 MP`, via `lcs_resolution_label()`; videos show 8K/4K/1080p etc. The `lcs_resolution` taxonomy keeps **ranges** (`Under 12 MP`, `12–20 MP`, …) purely for the search filter. Kathleen asked for exact values on display, so don't show the range terms to buyers.
+- **Camera make/model is private.** It's saved in `_lcs_camera` and shown only in the admin checklist (labeled "Private, not shown to buyers"). Kathleen shoots some work on an iPhone and doesn't want that advertised, so never render it on the storefront, in structured data, or in emails. The original file a buyer downloads is untouched, so it still carries its own EXIF data.
 - WordPress also assigns the filter terms and syncs the price.
 
 **Publish gate**: an asset can't be published until it has a file, title, description, browse category, search words, and pricing class. A live checklist shows what's missing, and an incomplete asset is saved as a draft with a notice.
@@ -69,11 +91,25 @@ Visitors can't change these transformations to get the original.
 
 **Duplicate workflow**: *Duplicate* on an asset keeps the category, search words, location, and pricing, but never the file. Replacing the copy's file can't delete the original's master.
 
+## Code conventions
+
+- Everything is prefixed `lcs_` (functions, options, taxonomies, AJAX actions) or `LCS_` (constants, classes). Text domain: `lowcountry-stock`. Asset data lives in protected post meta (`_lcs_*`; the full list is at the top of `inc/asset-meta.php`).
+- Follow WordPress coding standards: tabs, Yoda conditions, escape on output (`esc_html`, `esc_url`, …), nonces and capability checks on every save/AJAX handler, and wrap user-facing strings in `__()` / `esc_html_e()`.
+- Module map is in the header of `functions.php`. WooCommerce-dependent modules only load when WooCommerce is active.
+- **Bump `LCS_VERSION`** in `functions.php` (and `Version` in `style.css`) whenever CSS or JS changes. It's the cache-busting query string on every enqueued asset, so without a bump browsers and Flywheel's cache can keep serving the old files.
+- Admin copy is written for Kathleen: plain language, no jargon, and say what happens automatically.
+
+## Workflow
+
+- Feature work goes on a branch with a pull request into `master` for review. Small, approved fixes (styling, docs) may go straight to `master`.
+- Client feedback comes from Kathleen by email. Note in the PR which feedback it addresses.
+- After merging, deploy `master` to Flywheel staging and ask Kathleen to test there.
+
 ## Phase checklist
 
 | Phase | Status in code |
 |---|---|
-| 2 Upload pipeline + catalog foundation | Done: editor, signed direct upload, previews, auto metadata, categories/tags/filters |
+| 2 Upload pipeline + catalog foundation | Done: editor, signed direct upload, previews, auto metadata, categories/tags/filters. Kathleen testing on staging since Nov 2026. First feedback round (exact megapixels, camera kept private) is done |
 | 3 Design + front end | Done: homepage, results grid, filters, asset page, cart/checkout/account styling, mobile. **Brand tokens are placeholders** (`assets/css/main.css` `:root`) |
 | 4 Licensing + store logic | Done. Prices, uplift, and license text are **placeholders** pending Kathleen |
 | 5 Checkout + delivery | Done, pending a payment gateway choice and an end-to-end test order |
@@ -85,7 +121,7 @@ Visitors can't change these transformations to get the original.
 - Final license terms (the draft structure is on the License Terms page)
 - Brand: logo (plus a white transparent PNG for the watermark if wanted), colors, fonts
 - Sample files: one drone video, one standard video, one full-size photo. Use them to check the Cloudinary Plus file-size limits.
-- Hosting/staging URL, payment processor, and the sender email for order emails
+- Production hosting, payment processor, and the sender email for order emails
 
 ## Known limits / notes
 
