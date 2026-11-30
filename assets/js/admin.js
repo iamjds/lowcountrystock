@@ -237,12 +237,18 @@
 			['Duration', state.duration],
 			['Format', state.format],
 			['File size', state.filesize],
-			['Camera (private, not shown to buyers)', state.camera],
+			['Camera', state.camera, 'Private, not shown to buyers'],
 			['Original file', state.original_filename]
 		];
 		rows.forEach(function (r) {
 			if (!r[1]) return;
 			var dt = document.createElement('dt'); dt.textContent = r[0];
+			if (r[2]) {
+				var note = document.createElement('span');
+				note.className = 'lcs-file__note';
+				note.textContent = r[2];
+				dt.appendChild(note);
+			}
 			var dd = document.createElement('dd'); dd.textContent = r[1];
 			el.details.appendChild(dt); el.details.appendChild(dd);
 		});
