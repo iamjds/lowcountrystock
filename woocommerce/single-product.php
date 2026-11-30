@@ -40,7 +40,7 @@ while ( have_posts() ) :
 	$lcs_details = array_filter(
 		array(
 			__( 'Media type', 'lowcountry-stock' )  => lcs_term_label( $lcs_id, 'lcs_media_type' ),
-			__( 'Resolution', 'lowcountry-stock' )  => lcs_term_label( $lcs_id, 'lcs_resolution' ),
+			__( 'Resolution', 'lowcountry-stock' )  => lcs_resolution_label( $lcs_a ),
 			__( 'Dimensions', 'lowcountry-stock' )  => $lcs_a['width'] ? number_format_i18n( $lcs_a['width'] ) . ' × ' . number_format_i18n( $lcs_a['height'] ) . ' px' : '',
 			__( 'Duration', 'lowcountry-stock' )    => $lcs_a['is_video'] ? lcs_format_duration( $lcs_a['duration'] ) : '',
 			__( 'Orientation', 'lowcountry-stock' ) => lcs_term_label( $lcs_id, 'lcs_orientation' ),

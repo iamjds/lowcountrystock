@@ -237,7 +237,7 @@
 			['Duration', state.duration],
 			['Format', state.format],
 			['File size', state.filesize],
-			['Camera', state.camera],
+			['Camera (private, not shown to buyers)', state.camera],
 			['Original file', state.original_filename]
 		];
 		rows.forEach(function (r) {
