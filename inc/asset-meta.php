@@ -236,3 +236,21 @@ function lcs_term_label( $product_id, $taxonomy ) {
 	$terms = get_the_terms( $product_id, $taxonomy );
 	return ( $terms && ! is_wp_error( $terms ) ) ? $terms[0]->name : '';
 }
+
+/**
+ * Exact resolution for display. Photos show the precise megapixel count (e.g. "24.2 MP") so buyers
+ * know exactly what they are purchasing; videos keep their standard label (4K, 1080p …).
+ * The range terms in the lcs_resolution taxonomy are still used for the search filter.
+ *
+ * @param int|array $asset Product ID or lcs_asset() array.
+ */
+function lcs_resolution_label( $asset ) {
+	$a = is_array( $asset ) ? $asset : lcs_asset( $asset );
+	if ( ! $a['is_video'] && $a['width'] && $a['height'] ) {
+		$mp       = round( ( $a['width'] * $a['height'] ) / 1000000, 1 );
+		$decimals = fmod( $mp, 1 ) ? 1 : 0;
+		/* translators: %s: megapixel count */
+		return sprintf( __( '%s MP', 'lowcountry-stock' ), number_format_i18n( $mp, $decimals ) );
+	}
+	return lcs_term_label( $a['id'], 'lcs_resolution' );
+}

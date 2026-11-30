@@ -148,7 +148,7 @@ function lcs_editor_payload( $post_id ) {
 		'format'            => strtoupper( $a['format'] ),
 		'media_type'        => $names( 'lcs_media_type' ),
 		'orientation'       => $names( 'lcs_orientation' ),
-		'resolution'        => $names( 'lcs_resolution' ),
+		'resolution'        => lcs_resolution_label( $a ),
 		'drone'             => $a['drone'],
 		'camera'            => $a['camera'],
 		'original_filename' => (string) get_post_meta( $post_id, '_lcs_original_filename', true ),
@@ -667,7 +667,7 @@ add_action(
 			$bits = array_filter(
 				array(
 					lcs_term_label( $post_id, 'lcs_media_type' ),
-					lcs_term_label( $post_id, 'lcs_resolution' ),
+					lcs_resolution_label( $a ),
 					$a['is_video'] ? lcs_format_duration( $a['duration'] ) : '',
 					$a['drone'] ? __( 'Drone', 'lowcountry-stock' ) : '',
 				)
