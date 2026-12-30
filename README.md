@@ -8,8 +8,8 @@ Classic (PHP) WooCommerce theme for **Lowcountry Stock**, a stock photo and vide
 
 | Dependency | Notes |
 |---|---|
-| WordPress 6.4+ | Tested up to 6.8 |
-| PHP 7.4+ | 8.2 recommended |
+| WordPress 7.1.5 | Updated 12/29/26 |
+| PHP 8.4 | Updated 12/29/26 |
 | WooCommerce 8.5+ | Required. Without it the theme shows an admin notice and the catalog, licensing, checkout, and downloads modules don't load (`functions.php`) |
 | Cloudinary account | Stores masters and generates previews. Plan file-size limits matter for large video (see "Still needed") |
 | A WooCommerce payment gateway | e.g. WooPayments or Stripe |
