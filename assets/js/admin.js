@@ -54,10 +54,8 @@
 		remove: $('[data-lcs-remove]'),
 		drone: document.getElementById('lcs_drone'),
 		droneHint: $('[data-lcs-drone-hint]'),
-		pricing: document.getElementById('lcs_pricing_class'),
-		override: document.getElementById('lcs_price_override'),
-		extOverride: document.getElementById('lcs_extended_override'),
-		priceSummary: $('[data-lcs-price-summary]'),
+		priceRows: Array.prototype.slice.call(root.querySelectorAll('[data-lcs-license]')),
+		priceWarning: $('[data-lcs-price-warning]'),
 		checklist: $('[data-lcs-checklist]')
 	};
 
@@ -194,7 +192,6 @@
 			})
 			.then(function (data) {
 				state = data;
-				if (data.pricing_class && el.pricing && !el.pricing.value) el.pricing.value = data.pricing_class;
 				if (el.drone) el.drone.value = data.drone ? 'yes' : 'no';
 				if (el.droneHint) el.droneHint.textContent = i18n.droneDetected;
 				render();
@@ -298,23 +295,43 @@
 	});
 	el.remove.addEventListener('click', function () {
 		if (!window.confirm(i18n.removeConfirm)) return;
-		ajax('lcs_remove_master', {}).then(function (d) { state = d; render(); updateChecklist(); }).catch(function (e) { showError(e.message); });
+		ajax('lcs_remove_master', {}).then(function (d) { state = d; render(); updateChecklist(); updatePrices(); }).catch(function (e) { showError(e.message); });
 	});
 	if (el.drone) el.drone.addEventListener('change', function () { if (el.droneHint) el.droneHint.textContent = ''; });
 	window.addEventListener('beforeunload', function (e) { if (busy) { e.preventDefault(); e.returnValue = i18n.leaveWarning; return i18n.leaveWarning; } });
 
-	/* ---- pricing summary ---- */
+	/* ---- pricing: default by media type, custom price per license ---- */
 	function money(n) { return cfg.currency + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ''); }
 	function updatePrices() {
-		if (!el.pricing || !el.priceSummary) return;
-		var opt = el.pricing.options[el.pricing.selectedIndex];
-		var base = parseFloat(el.override.value) > 0 ? parseFloat(el.override.value) : (opt && opt.getAttribute('data-price') ? parseFloat(opt.getAttribute('data-price')) : 0);
-		if (!base) { el.priceSummary.textContent = ''; return; }
-		var ext = parseFloat(el.extOverride.value) > 0 ? parseFloat(el.extOverride.value)
-			: (cfg.extended.mode === 'flat' ? base + cfg.extended.amount : Math.round(base * Math.max(1, cfg.extended.amount)));
-		el.priceSummary.textContent = cfg.licenses.standard + ': ' + money(base) + '  ·  ' + cfg.licenses.extended + ': ' + money(ext);
+		var prev = null;
+		var warning = '';
+		el.priceRows.forEach(function (row) {
+			var key = row.getAttribute('data-lcs-license');
+			var custom = parseFloat(row.querySelector('input').value);
+			var defCell = row.querySelector('[data-lcs-default]');
+			var finalCell = row.querySelector('[data-lcs-final]');
+			var hasCustom = custom > 0;
+			row.classList.toggle('is-custom', hasCustom);
+			if (!state.has_master && !hasCustom) {
+				// No file yet, so we don't know if it's a photo or a video.
+				defCell.textContent = money(cfg.prices.image[key]) + ' ' + i18n.photo + ' · ' + money(cfg.prices.video[key]) + ' ' + i18n.video;
+				finalCell.textContent = '—';
+				prev = null;
+				return;
+			}
+			var def = cfg.prices[state.resource_type === 'video' ? 'video' : 'image'][key];
+			defCell.textContent = state.has_master ? money(def) : money(cfg.prices.image[key]) + ' ' + i18n.photo + ' · ' + money(cfg.prices.video[key]) + ' ' + i18n.video;
+			var price = hasCustom ? custom : def;
+			finalCell.textContent = money(price);
+			if (prev && price < prev.price && !warning) {
+				warning = i18n.priceOrder.replace('%1$s', cfg.licenses[key]).replace('%2$s', cfg.licenses[prev.key]);
+			}
+			prev = { key: key, price: price };
+		});
+		el.priceWarning.textContent = warning;
+		el.priceWarning.hidden = !warning;
 	}
-	[el.pricing, el.override, el.extOverride].forEach(function (x) { if (x) x.addEventListener('input', updatePrices); });
+	el.priceRows.forEach(function (row) { row.addEventListener('input', updatePrices); });
 
 	/* ---- live checklist ---- */
 	function editorText() {
@@ -335,8 +352,7 @@
 			title: !!(title && title.value.trim()),
 			description: editorText().trim().length > 0,
 			category: cats.some(function (i) { return String(i.value) !== String(cfg.defaultCat); }),
-			tags: !!((tagsHidden && tagsHidden.value.trim()) || (tagsNew && tagsNew.value.trim())),
-			pricing: !!(el.pricing && el.pricing.value)
+			tags: !!((tagsHidden && tagsHidden.value.trim()) || (tagsNew && tagsNew.value.trim()))
 		};
 	}
 	var publishNote = null;
