@@ -5,7 +5,9 @@
  * Meta stored on the product:
  *   _lcs_public_id, _lcs_resource_type (image|video), _lcs_format, _lcs_width, _lcs_height,
  *   _lcs_duration, _lcs_bytes, _lcs_original_filename, _lcs_camera, _lcs_uploaded_at,
- *   _lcs_previews_ready, _lcs_drone (yes|no), _lcs_pricing_class, _lcs_price_override, _lcs_extended_override
+ *   _lcs_previews_ready, _lcs_drone (yes|no), _lcs_social_override, _lcs_price_override (Standard Commercial),
+ *   _lcs_extended_override
+ * Older assets may also carry _lcs_pricing_class (Standard/Premium), which is no longer used.
  *
  * @package LowcountryStock
  */
@@ -207,9 +209,6 @@ function lcs_asset_missing_items( $product_id ) {
 	$tags = wp_get_object_terms( $product_id, 'product_tag', array( 'fields' => 'ids' ) );
 	if ( is_wp_error( $tags ) || ! $tags ) {
 		$missing[] = __( 'Add search words', 'lowcountry-stock' );
-	}
-	if ( function_exists( 'lcs_pricing_class' ) && ! lcs_pricing_class( $product_id ) ) {
-		$missing[] = __( 'Choose a pricing class', 'lowcountry-stock' );
 	}
 	return $missing;
 }

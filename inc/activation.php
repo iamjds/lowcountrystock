@@ -130,24 +130,32 @@ function lcs_license_page_content() {
 		return "<!-- wp:list -->\n<ul class=\"wp-block-list\">{$li}</ul>\n<!-- /wp:list -->\n";
 	};
 
-	return $p( '<strong>DRAFT, pending Kathleen\'s approval. Replace with the final adapted terms before publishing this page.</strong>' )
-		. $p( 'Every Lowcountry Stock photo and video is licensed, not sold. Your purchase gives you a non-exclusive, royalty-free right to use the file under the license you chose. Copyright stays with Lowcountry Stock.' )
-		. $h( 'Standard License' )
-		. $p( 'For most business and personal uses:' )
-		. $l( array( 'Websites, blogs, and social media', 'Real estate listings, brochures, and presentations', 'Digital and print advertising and marketing', 'Editorial and personal projects' ) )
+	return $p( '<strong>DRAFT for Kathleen\'s review and legal approval. Delete this line before publishing the page.</strong>' )
+		. $p( 'Every Lowcountry Stock photo and video is licensed, not sold. Your purchase gives you a non-exclusive, royalty-free right to use the file under the license you chose: you pay once, with no ongoing royalties. Copyright stays with Lowcountry Stock.' )
+		. $p( 'Every photo and video is available under the same three licenses.' )
+		. $h( 'Personal &amp; Social License' )
+		. $p( 'For personal use and social media.' )
+		. $l( array( 'Posts, Reels, Stories, and other social media content', 'Personal projects and displays' ) )
+		. $p( 'This license does not include paid advertising or business use outside of social media.' )
+		. $h( 'Standard Commercial License' )
+		. $p( 'For everyday business and marketing use.' )
+		. $l( array( 'Social media, websites, and email marketing', 'Brochures', 'Real estate and property marketing', 'Tourism marketing', 'Digital and print advertising', 'Other standard promotional uses' ) )
 		. $h( 'Extended Commercial License' )
-		. $p( 'Everything in the Standard License, plus:' )
-		. $l( array( 'Merchandise and products for resale (prints, apparel, home goods)', 'Print-on-demand items', 'Templates and designs where the asset is a main part of the value', '[Broadcast / large-campaign uses: confirm with Kathleen]' ) )
-		. $h( 'Not allowed under either license' )
-		. $l( array( 'Reselling, sharing, or redistributing the file itself, alone or in collections, including on other stock sites', 'Sublicensing or transferring the license to someone else', 'Use in trademarks, logos, or anything that claims ownership of the image', 'Unlawful, defamatory, or misleading uses' ) )
+		. $p( 'For broader, large-scale commercial use. Includes everything in the Standard Commercial License, plus:' )
+		. $l( array( 'Regional or national campaigns', 'High-volume distribution', 'Other large-scale commercial applications' ) )
+		. $h( 'Special uses' )
+		. $p( 'Resale, redistribution, merchandise, products for resale, and other special uses are not included in any license. They require separate licensing and written permission from Lowcountry Stock. This covers calendars, postcards, prints, apparel, home décor, and any other product made to be sold.' )
+		. $h( 'Not allowed under any license' )
+		. $l( array( 'Reselling, redistributing, or sublicensing the original photo or video, or offering it as a standalone file', '[Suggested addition, please confirm] Using the photo or video in a trademark or logo, or claiming ownership of it', '[Suggested addition, please confirm] Unlawful, defamatory, or misleading uses' ) )
 		. $h( 'Exclusive rights and custom requests' )
-		. $p( 'Licenses are non-exclusive. For exclusive use, buyouts, or custom shoots, please contact us.' );
+		. $p( 'Licenses are non-exclusive. For special uses, exclusive rights, or custom shoots, please contact us.' );
 }
 
 function lcs_faq_page_content() {
 	$qa  = array(
 		'What do I get when I buy?'                => 'The full-resolution original file, with no watermark, available to download right after checkout.',
-		'Which license do I need?'                 => 'The Standard License covers websites, social media, marketing, listings, and presentations. Choose the Extended Commercial License if the asset will be part of a product you sell, like prints, merchandise, or print-on-demand.',
+		'Which license do I need?'                 => 'The Personal &amp; Social License covers personal projects and social media posts, but not paid ads. The Standard Commercial License covers everyday business marketing: websites, email, brochures, property listings, and advertising. Choose the Extended Commercial License for regional or national campaigns and high-volume distribution.',
+		'Can I put a photo on something I sell?'   => 'Not with any of our standard licenses. Merchandise, prints, and other products for resale need separate licensing and written permission. Please contact us.',
 		'Do I need an account?'                    => 'No, guest checkout works. Your download links arrive by email. With an account you can re-download everything from My Assets at any time.',
 		'Can I download again later?'              => 'Yes. Your links don\'t expire. Use the link in your order email or sign in to My Assets.',
 		'Why do previews have a watermark?'        => 'Previews are watermarked and reduced in size to protect the work. Your purchased download has no watermark.',

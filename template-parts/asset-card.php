@@ -39,8 +39,8 @@ $lcs_title = get_the_title( $lcs_id );
 
 	<span class="asset-card__meta">
 		<span class="asset-card__title"><?php echo esc_html( $lcs_title ); ?></span>
-		<?php if ( function_exists( 'lcs_standard_price' ) ) : ?>
-			<span class="asset-card__price"><?php echo wp_kses_post( wc_price( lcs_standard_price( $lcs_id ) ) ); ?></span>
+		<?php if ( function_exists( 'lcs_from_price_html' ) ) : ?>
+			<span class="asset-card__price"><?php echo wp_kses_post( lcs_from_price_html( $lcs_id ) ); ?></span>
 		<?php endif; ?>
 	</span>
 </a>

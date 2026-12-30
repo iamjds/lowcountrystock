@@ -87,6 +87,14 @@ function lcs_launch_categories() {
 	);
 }
 
+/**
+ * Starter search words from Kathleen's list of real customer searches (Sep 21, 2026). They're suggested as she
+ * types in the Search Words box. Nothing is assigned to an asset automatically.
+ */
+function lcs_starter_search_words() {
+	return array( 'marsh', 'sunrise', 'sunset', 'lowcountry landscape', 'wildlife', 'dock', 'birds', 'Spanish moss', 'beach', 'coastal lifestyle', 'lowcountry', 'waterways', 'dolphin', 'oyster bed', 'tidal creek', 'heron', 'egret', 'spoonbill', 'live oak' );
+}
+
 add_action( 'init', 'lcs_register_taxonomies', 5 );
 function lcs_register_taxonomies() {
 	$caps = array(

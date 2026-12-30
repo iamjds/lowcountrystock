@@ -2,7 +2,7 @@
 
 Classic (PHP) WooCommerce theme for **Lowcountry Stock**, a stock photo and video marketplace for Kathleen Stetter (Lowcountry Tide Photography). The theme files live at the **repository root**. It covers the full build scope from the Notion SoW: the upload pipeline, the stock-site front end, licensing, checkout and delivery, and the admin workflow.
 
-**Goal:** Kathleen uploads a finished photo or video once, fills in a short checklist, and the asset is for sale with watermarked previews, two license tiers, and protected, verified downloads. The admin side has to stay simple enough for a non-technical owner (or a future assistant).
+**Goal:** Kathleen uploads a finished photo or video once, fills in a short checklist, and the asset is for sale with watermarked previews, three license choices, and protected, verified downloads. The admin side has to stay simple enough for a non-technical owner (or a future assistant).
 
 ## Dependencies
 
@@ -41,7 +41,7 @@ There is **no build step**: no npm, Composer, or bundler. CSS and JS in `assets/
    ```
 
    You can also enter them in **Assets → Stock Settings** (the secret is then stored in the database). Click **Test connection**.
-4. Set the real prices, the Extended uplift, and the license wording in **Assets → Stock Settings**. Publish the License Terms page after Kathleen approves it.
+4. Check the default prices and license wording in **Assets → Stock Settings** (they start with Kathleen's confirmed values). Publish the License Terms page after Kathleen approves it.
 5. Configure a payment gateway (WooCommerce → Settings → Payments), e.g. WooPayments or Stripe.
 
 ## How it works
@@ -60,7 +60,7 @@ There is **no build step**: no npm, Composer, or bundler. CSS and JS in `assets/
 - **Camera make/model is private.** It's saved in `_lcs_camera` and shown only in the admin checklist (labeled "Private, not shown to buyers"). Kathleen shoots some work on an iPhone and doesn't want that advertised, so never render it on the storefront, in structured data, or in emails. The original file a buyer downloads is untouched, so it still carries its own EXIF data.
 - WordPress also assigns the filter terms and syncs the price.
 
-**Publish gate**: an asset can't be published until it has a file, title, description, browse category, search words, and pricing class. A live checklist shows what's missing, and an incomplete asset is saved as a draft with a notice.
+**Publish gate**: an asset can't be published until it has a file, title, description, browse category, and search words. Pricing is automatic. A live checklist shows what's missing, and an incomplete asset is saved as a draft with a notice.
 
 **Previews** (`inc/cloudinary.php`): signed authenticated URLs for a fixed set of transformations.
 - Watermarked 720px thumbnails
@@ -77,9 +77,17 @@ Visitors can't change these transformations to get the original.
 - Visible filters: Media type, Orientation, Resolution, and Drone, plus sort (and category on search results).
 
 **Licensing** (`inc/pricing-licensing.php`):
-- Standard License and Extended Commercial License, on every asset, chosen on the asset page.
-- Standard price = per-asset override, or the pricing class default (Standard/Premium × Photo/Video).
-- Extended price = per-asset override, or Standard × multiplier (or + flat).
+- Three licenses on every photo and video, chosen on the asset page: **Personal & Social**, **Standard Commercial**, **Extended Commercial**. The keys (`social`, `standard`, `extended`) are stored on orders, so never rename them; the names buyers see are settings.
+- Default prices depend only on media type and license. No Standard/Premium classes and no drone surcharge.
+
+  | | Personal & Social | Standard Commercial | Extended Commercial |
+  |---|---|---|---|
+  | Photo | $19 | $39 | $99 |
+  | Video | $39 | $69 | $149 |
+
+- Any asset can have a custom price per license (checklist step 3). The Assets list marks those "Custom price".
+- The WooCommerce regular price is kept at the lowest license price ("From $19") for sorting. Changing a default price re-syncs every asset in the background.
+- Resale, merchandise, and other special uses aren't included in any license. Don't write copy that says otherwise.
 - The license is stored on the cart line and order item. Choosing a different license replaces the cart line.
 - **Buy now** goes straight to checkout. Promotions use standard WooCommerce coupons, plus an optional timed banner.
 
@@ -90,6 +98,8 @@ Visitors can't change these transformations to get the original.
 - Links never expire for the buyer, and refunded or cancelled orders stop working. Download count and last-download time are logged on the order item.
 
 **Duplicate workflow**: *Duplicate* on an asset keeps the category, search words, location, and pricing, but never the file. Replacing the copy's file can't delete the original's master.
+
+**Upgrades** (`inc/upgrade.php`): new defaults don't reach a site whose settings or starter pages are already saved, so one-time data updates run on the first page load after a deploy. They only replace values that still match what an earlier version wrote; hand edits are kept. To add a step, bump `LCS_DATA_VERSION` and guard the step with its own version check so earlier steps don't run again.
 
 ## Code conventions
 
@@ -107,18 +117,20 @@ Visitors can't change these transformations to get the original.
 
 ## Phase checklist
 
-| Phase | Status in code |
+Phases 3–5 were reordered in December 2026 (Kathleen approved Dec 29). Some code for later phases already exists from the first build, but it isn't signed off until its phase.
+
+| Phase | Status |
 |---|---|
-| 2 Upload pipeline + catalog foundation | Done: editor, signed direct upload, previews, auto metadata, categories/tags/filters. Kathleen testing on staging since Nov 2026. First feedback round (exact megapixels, camera kept private) is done |
-| 3 Design + front end | Done: homepage, results grid, filters, asset page, cart/checkout/account styling, mobile. **Brand tokens are placeholders** (`assets/css/main.css` `:root`) |
-| 4 Licensing + store logic | Done. Prices, uplift, and license text are **placeholders** pending Kathleen |
-| 5 Checkout + delivery | Done, pending a payment gateway choice and an end-to-end test order |
-| 6 Admin, performance, QA | Admin polish done (Assets labels, columns, guide, role). QA, performance pass, and launch still to do on staging |
+| 2 Upload pipeline | Done, approved Nov 30, 2026 |
+| 3 Products, licensing, and pricing | Built: three licenses, default and custom prices, categories/search words/filters, basic product page, draft terms. Awaiting Kathleen's walkthrough and terms approval |
+| 4 Checkout, payment, and secure delivery | Code in place. Needs a payment gateway choice and an end-to-end test order |
+| 5 Website design, catalog, and search | Templates in place. **Brand tokens are placeholders** (`assets/css/main.css` `:root`). Related-term search ("birds" finds egret, heron…) is still to build |
+| 6 Admin polish, performance, QA, launch | To do on staging |
 
 ## Still needed from Kathleen / to confirm
 
-- Exact launch prices per class, the Extended uplift, and whether drone = Premium
-- Final license terms (the draft structure is on the License Terms page)
+- Review and legal approval of the license terms (draft on the License Terms page, with suggested additions marked in brackets)
+- An answer on uploads at launch: individual uploads plus Duplicate, with true multi-asset upload later
 - Brand: logo (plus a white transparent PNG for the watermark if wanted), colors, fonts
 - Sample files: one drone video, one standard video, one full-size photo. Use them to check the Cloudinary Plus file-size limits.
 - Production hosting, payment processor, and the sender email for order emails
