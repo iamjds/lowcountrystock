@@ -63,8 +63,21 @@
 .lcs-pill { display: inline-block; background: #f0f0f1; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
 .lcs-pill--ok { background: #edfaef; color: #00450c; }
 .lcs-pill--warn { background: #fcf9e8; color: #614a00; }
-.column-lcs_file { width: 14%; }
-.column-lcs_ready { width: 10%; }
+/* Assets list. The table has a fixed layout, so every column except Name gets a width and Name takes the rest. */
+.post-type-product table.wp-list-table .column-name { width: auto; }
+.post-type-product table.wp-list-table .column-lcs_file { width: 11%; }
+.post-type-product table.wp-list-table .column-lcs_ready { width: 80px; }
+.post-type-product table.wp-list-table .column-price { width: 100px; }
+.post-type-product table.wp-list-table .column-product_cat { width: 9% !important; }
+.post-type-product table.wp-list-table .column-product_tag { width: 12% !important; }
+.post-type-product table.wp-list-table .column-taxonomy-lcs_location { width: 7%; }
+.post-type-product table.wp-list-table .column-date { width: 9%; }
+.lcs-more { color: #646970; white-space: nowrap; cursor: help; }
+/* Narrower windows: drop the two least-used columns instead of squeezing all of them. */
+@media (min-width: 783px) and (max-width: 1499px) {
+	.post-type-product table.wp-list-table .column-taxonomy-lcs_location,
+	.post-type-product table.wp-list-table .column-date { display: none; }
+}
 .lcs-missing { list-style: disc; margin-left: 20px; }
 
 .lcs-test-result { margin-left: 8px; font-weight: 600; }

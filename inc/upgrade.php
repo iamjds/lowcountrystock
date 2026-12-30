@@ -4,7 +4,8 @@
  *
  * Changing a default in code doesn't reach a site where Stock Settings was saved or the starter pages were
  * created. This brings those along, and only touches values that still match what an earlier version wrote.
- * Anything edited by hand is left alone. Bump LCS_DATA_VERSION in functions.php when adding a step.
+ * Anything edited by hand is left alone. To add a step, bump LCS_DATA_VERSION in functions.php and guard the step
+ * with its own version check, so earlier steps never run twice on the same site.
  *
  * @package LowcountryStock
  */
@@ -13,10 +14,13 @@ defined( 'ABSPATH' ) || exit;
 
 add_action( 'init', 'lcs_maybe_upgrade', 30 );
 function lcs_maybe_upgrade() {
-	if ( get_option( 'lcs_data_version' ) === LCS_DATA_VERSION ) {
+	$from = (int) get_option( 'lcs_data_version', 0 );
+	if ( $from >= (int) LCS_DATA_VERSION ) {
 		return;
 	}
-	lcs_upgrade_three_licenses();
+	if ( $from < 2 ) {
+		lcs_upgrade_three_licenses();
+	}
 	update_option( 'lcs_data_version', LCS_DATA_VERSION );
 }
 

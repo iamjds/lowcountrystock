@@ -99,7 +99,7 @@ Visitors can't change these transformations to get the original.
 
 **Duplicate workflow**: *Duplicate* on an asset keeps the category, search words, location, and pricing, but never the file. Replacing the copy's file can't delete the original's master.
 
-**Upgrades** (`inc/upgrade.php`): new defaults don't reach a site whose settings or starter pages are already saved, so one-time data updates run on the first page load after a deploy. They only replace values that still match what an earlier version wrote; hand edits are kept. Bump `LCS_DATA_VERSION` when adding a step.
+**Upgrades** (`inc/upgrade.php`): new defaults don't reach a site whose settings or starter pages are already saved, so one-time data updates run on the first page load after a deploy. They only replace values that still match what an earlier version wrote; hand edits are kept. To add a step, bump `LCS_DATA_VERSION` and guard the step with its own version check so earlier steps don't run again.
 
 ## Code conventions
 

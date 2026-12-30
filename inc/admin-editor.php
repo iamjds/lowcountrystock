@@ -634,6 +634,9 @@ add_filter(
 	'manage_edit-product_columns',
 	function ( $columns ) {
 		unset( $columns['sku'], $columns['is_in_stock'], $columns['taxonomy-product_brand'] );
+		if ( isset( $columns['product_tag'] ) ) {
+			$columns['product_tag'] = __( 'Search Words', 'lowcountry-stock' );
+		}
 		$out = array();
 		foreach ( $columns as $key => $label ) {
 			$out[ $key ] = $label;
@@ -645,6 +648,25 @@ add_filter(
 		return $out;
 	},
 	20
+);
+
+/**
+ * Assets can have dozens of search words. Show the first few so rows stay short; hover for the rest.
+ */
+add_filter(
+	'woocommerce_admin_product_term_list',
+	function ( $html, $taxonomy, $product_id, $links, $terms ) {
+		$show = 5;
+		if ( 'product_tag' !== $taxonomy || ! is_array( $terms ) || count( $links ) <= $show + 1 ) {
+			return $html;
+		}
+		$rest = array_slice( wp_list_pluck( $terms, 'name' ), $show );
+		return implode( ', ', array_slice( $links, 0, $show ) )
+			/* translators: %d: number of search words not shown */
+			. ' <span class="lcs-more" title="' . esc_attr( implode( ', ', $rest ) ) . '">' . esc_html( sprintf( __( '+%d more', 'lowcountry-stock' ), count( $rest ) ) ) . '</span>';
+	},
+	10,
+	5
 );
 
 add_action(
