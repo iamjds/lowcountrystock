@@ -1,96 +1,102 @@
 <?php
 /**
- * Pricing classes + two-tier licensing (Sep 16, 2026 decision: Standard License + Extended Commercial License,
- * both on every asset, chosen on the product page, license changes price).
+ * Licensing + pricing (confirmed by Kathleen, Dec 29, 2026): three licenses on every photo and video,
+ * chosen on the product page, and the license sets the price.
  *
- * Price model: Standard price = per-asset override OR pricing-class default.
- *              Extended price = per-asset override OR Standard × multiplier (or + flat uplift).
- * The WooCommerce regular price is kept in sync with the Standard price so sorting/price filters work.
+ * Price model: per-asset custom price for that license, OR the default for the media type (photo/video) and
+ * license from Stock Settings. There are no Standard/Premium classes and no drone surcharge.
+ * The WooCommerce regular price is kept in sync with the lowest license price ("From $19") so sorting works.
+ *
+ * License keys are stored on cart lines and orders, so never rename them. The names buyers see are settings.
  *
  * @package LowcountryStock
  */
 
 defined( 'ABSPATH' ) || exit;
 
-function lcs_pricing_classes() {
-	return array(
-		'standard_photo' => array(
-			'label' => __( 'Standard Photo', 'lowcountry-stock' ),
-			'media' => 'image',
-			'price' => (float) lcs_setting( 'price_standard_photo' ),
-		),
-		'premium_photo'  => array(
-			'label' => __( 'Premium Photo', 'lowcountry-stock' ),
-			'media' => 'image',
-			'price' => (float) lcs_setting( 'price_premium_photo' ),
-		),
-		'standard_video' => array(
-			'label' => __( 'Standard Video', 'lowcountry-stock' ),
-			'media' => 'video',
-			'price' => (float) lcs_setting( 'price_standard_video' ),
-		),
-		'premium_video'  => array(
-			'label' => __( 'Premium Video', 'lowcountry-stock' ),
-			'media' => 'video',
-			'price' => (float) lcs_setting( 'price_premium_video' ),
-		),
-	);
-}
-
-function lcs_pricing_class( $product_id ) {
-	$class = (string) get_post_meta( $product_id, '_lcs_pricing_class', true );
-	return isset( lcs_pricing_classes()[ $class ] ) ? $class : '';
-}
-
-function lcs_suggest_pricing_class( $product_id ) {
-	$a = lcs_asset( $product_id );
-	return $a['is_video'] ? 'standard_video' : 'standard_photo';
-}
-
-function lcs_standard_price( $product_id ) {
-	$override = (float) get_post_meta( $product_id, '_lcs_price_override', true );
-	if ( $override > 0 ) {
-		return round( $override, 2 );
+/**
+ * License tiers in display order: name, tagline, bullet summary, and an optional "not included" note.
+ */
+function lcs_licenses() {
+	$out = array();
+	foreach ( lcs_license_keys() as $key ) {
+		$out[ $key ] = array(
+			'name'    => (string) lcs_setting( "license_{$key}_name" ),
+			'tagline' => (string) lcs_setting( "license_{$key}_tagline" ),
+			'summary' => array_values( array_filter( array_map( 'trim', explode( "\n", (string) lcs_setting( "license_{$key}_summary" ) ) ) ) ),
+			'note'    => (string) lcs_setting( "license_{$key}_note" ),
+		);
 	}
-	$class   = lcs_pricing_class( $product_id ) ? lcs_pricing_class( $product_id ) : lcs_suggest_pricing_class( $product_id );
-	$classes = lcs_pricing_classes();
-	return round( (float) $classes[ $class ]['price'], 2 );
-}
-
-function lcs_extended_price( $product_id ) {
-	$override = (float) get_post_meta( $product_id, '_lcs_extended_override', true );
-	if ( $override > 0 ) {
-		return round( $override, 2 );
-	}
-	$standard = lcs_standard_price( $product_id );
-	$amount   = (float) lcs_setting( 'extended_amount' );
-	if ( 'flat' === lcs_setting( 'extended_mode' ) ) {
-		return round( $standard + max( 0, $amount ), 2 );
-	}
-	return (float) round( $standard * max( 1, $amount ) );
+	return $out;
 }
 
 /**
- * License tiers with display name and bullet summary.
+ * License used when none was chosen. It's the lowest tier, so it matches the "From" price.
  */
-function lcs_licenses() {
-	$split = static function ( $text ) {
-		return array_values( array_filter( array_map( 'trim', explode( "\n", (string) $text ) ) ) );
-	};
+function lcs_default_license() {
+	return lcs_license_keys()[0];
+}
+
+/**
+ * Post meta key holding an asset's custom price for each license.
+ */
+function lcs_price_override_keys() {
 	return array(
-		'standard' => array(
-			'name'    => (string) lcs_setting( 'license_standard_name' ),
-			'summary' => $split( lcs_setting( 'license_standard_summary' ) ),
-		),
-		'extended' => array(
-			'name'    => (string) lcs_setting( 'license_extended_name' ),
-			'summary' => $split( lcs_setting( 'license_extended_summary' ) ),
-		),
+		'social'   => '_lcs_social_override',
+		'standard' => '_lcs_price_override',
+		'extended' => '_lcs_extended_override',
 	);
 }
 
+/**
+ * Default price for a media type and license.
+ *
+ * @param string $resource_type image|video.
+ * @param string $license       License key.
+ */
+function lcs_default_price( $resource_type, $license ) {
+	$media = 'video' === $resource_type ? 'video' : 'photo';
+	return round( (float) lcs_setting( "price_{$media}_{$license}" ), 2 );
+}
+
+/**
+ * Custom price set on one asset for one license (0 when it uses the default).
+ */
+function lcs_price_override( $product_id, $license ) {
+	$override = (float) get_post_meta( $product_id, lcs_price_override_keys()[ $license ], true );
+	return $override > 0 ? round( $override, 2 ) : 0.0;
+}
+
+function lcs_has_custom_price( $product_id ) {
+	foreach ( lcs_license_keys() as $license ) {
+		if ( lcs_price_override( $product_id, $license ) > 0 ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 function lcs_license_price( $product_id, $license ) {
-	return 'extended' === $license ? lcs_extended_price( $product_id ) : lcs_standard_price( $product_id );
+	if ( ! in_array( $license, lcs_license_keys(), true ) ) {
+		$license = lcs_default_license();
+	}
+	$override = lcs_price_override( $product_id, $license );
+	return $override > 0 ? $override : lcs_default_price( lcs_asset( $product_id )['resource_type'], $license );
+}
+
+/**
+ * Lowest price an asset can be bought for.
+ */
+function lcs_from_price( $product_id ) {
+	$prices = array();
+	foreach ( lcs_license_keys() as $license ) {
+		$prices[] = lcs_license_price( $product_id, $license );
+	}
+	return min( $prices );
+}
+
+function lcs_from_price_html( $product_id ) {
+	return '<span class="lcs-from">' . esc_html__( 'From', 'lowcountry-stock' ) . '</span> ' . wc_price( lcs_from_price( $product_id ) );
 }
 
 function lcs_license_terms_url() {
@@ -99,14 +105,25 @@ function lcs_license_terms_url() {
 }
 
 /**
- * Keep the WooCommerce product in the asset shape: simple, virtual, sold individually, priced at Standard.
+ * Preview link to the unpublished License Terms page, for people who can edit it ('' for everyone else).
+ */
+function lcs_license_draft_url() {
+	$page_id = (int) lcs_setting( 'license_page_id' );
+	if ( ! $page_id || 'draft' !== get_post_status( $page_id ) || ! current_user_can( 'edit_post', $page_id ) ) {
+		return '';
+	}
+	return (string) get_preview_post_link( $page_id );
+}
+
+/**
+ * Keep the WooCommerce product in the asset shape: simple, virtual, sold individually, priced at the lowest license.
  */
 function lcs_sync_product( $product_id ) {
 	$product = wc_get_product( $product_id );
 	if ( ! $product ) {
 		return;
 	}
-	$product->set_regular_price( wc_format_decimal( lcs_standard_price( $product_id ) ) );
+	$product->set_regular_price( wc_format_decimal( lcs_from_price( $product_id ) ) );
 	$product->set_sale_price( '' );
 	$product->set_virtual( true );
 	$product->set_downloadable( false );
@@ -114,6 +131,86 @@ function lcs_sync_product( $product_id ) {
 	$product->set_manage_stock( false );
 	$product->set_stock_status( 'instock' );
 	$product->save();
+}
+
+/**
+ * When the default prices change, update the stored WooCommerce price on every asset. Runs in the background
+ * in batches (Action Scheduler ships with WooCommerce). Buyers see new prices immediately either way; the
+ * stored price only drives sorting and structured data.
+ */
+function lcs_queue_price_sync( $page = 1 ) {
+	if ( function_exists( 'as_enqueue_async_action' ) ) {
+		as_enqueue_async_action( 'lcs_sync_prices', array( (int) $page ), 'lowcountry-stock' );
+	} else {
+		do_action( 'lcs_sync_prices', (int) $page );
+	}
+}
+
+add_action(
+	'lcs_sync_prices',
+	function ( $page ) {
+		$per_page = 50;
+		$ids      = get_posts(
+			array(
+				'post_type'      => 'product',
+				'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
+				'fields'         => 'ids',
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'posts_per_page' => $per_page,
+				'paged'          => max( 1, (int) $page ),
+			)
+		);
+		foreach ( $ids as $id ) {
+			if ( (float) get_post_meta( $id, '_regular_price', true ) !== lcs_from_price( $id ) ) {
+				lcs_sync_product( $id );
+			}
+		}
+		if ( count( $ids ) === $per_page ) {
+			lcs_queue_price_sync( (int) $page + 1 );
+		}
+	}
+);
+
+function lcs_settings_prices( $settings ) {
+	$settings = array_merge( lcs_settings_defaults(), is_array( $settings ) ? $settings : array() );
+	$out      = array();
+	foreach ( lcs_license_keys() as $license ) {
+		$out[] = (float) $settings[ "price_photo_{$license}" ];
+		$out[] = (float) $settings[ "price_video_{$license}" ];
+	}
+	return $out;
+}
+
+add_action(
+	'update_option_lcs_settings',
+	function ( $old, $new ) {
+		if ( lcs_settings_prices( $old ) !== lcs_settings_prices( $new ) ) {
+			lcs_queue_price_sync();
+		}
+	},
+	10,
+	2
+);
+
+add_action(
+	'add_option_lcs_settings',
+	function ( $option, $new ) {
+		if ( lcs_settings_prices( array() ) !== lcs_settings_prices( $new ) ) {
+			lcs_queue_price_sync();
+		}
+	},
+	10,
+	2
+);
+
+/**
+ * WooCommerce's Quick Edit and Bulk Edit can write a price of their own. Put the asset price back.
+ */
+add_action( 'woocommerce_product_quick_edit_save', 'lcs_resync_after_inline_edit' );
+add_action( 'woocommerce_product_bulk_edit_save', 'lcs_resync_after_inline_edit' );
+function lcs_resync_after_inline_edit( $product ) {
+	lcs_sync_product( $product->get_id() );
 }
 
 /**
@@ -132,7 +229,7 @@ add_filter(
 );
 
 /**
- * Catalog price display: "From $49". Admin list shows both tiers.
+ * Catalog price display: "From $49". Admin list shows every license price.
  */
 add_filter(
 	'woocommerce_get_price_html',
@@ -142,9 +239,14 @@ add_filter(
 		}
 		$id = $product->get_id();
 		if ( is_admin() && ! wp_doing_ajax() ) {
-			return wc_price( lcs_standard_price( $id ) ) . ' <span class="description">/ ' . wc_price( lcs_extended_price( $id ) ) . ' ext.</span>';
+			$prices = array();
+			foreach ( lcs_license_keys() as $license ) {
+				$prices[] = wc_price( lcs_license_price( $id, $license ) );
+			}
+			$note = lcs_has_custom_price( $id ) ? '<br><span class="lcs-pill">' . esc_html__( 'Custom price', 'lowcountry-stock' ) . '</span>' : '';
+			return implode( ' / ', $prices ) . $note;
 		}
-		return '<span class="lcs-from">' . esc_html__( 'From', 'lowcountry-stock' ) . '</span> ' . wc_price( lcs_standard_price( $id ) );
+		return lcs_from_price_html( $id );
 	},
 	10,
 	2
@@ -161,9 +263,9 @@ add_filter(
 add_filter(
 	'woocommerce_add_cart_item_data',
 	function ( $data, $product_id ) {
-		$license = isset( $_REQUEST['lcs_license'] ) ? sanitize_key( wp_unslash( $_REQUEST['lcs_license'] ) ) : 'standard'; // phpcs:ignore WordPress.Security.NonceVerification -- WooCommerce add-to-cart has no nonce.
+		$license = isset( $_REQUEST['lcs_license'] ) ? sanitize_key( wp_unslash( $_REQUEST['lcs_license'] ) ) : lcs_default_license(); // phpcs:ignore WordPress.Security.NonceVerification -- WooCommerce add-to-cart has no nonce.
 		if ( ! isset( lcs_licenses()[ $license ] ) ) {
-			$license = 'standard';
+			$license = lcs_default_license();
 		}
 		$data['lcs_license'] = $license;
 
@@ -188,7 +290,7 @@ add_action(
 			return;
 		}
 		foreach ( $cart->get_cart() as $item ) {
-			$license = isset( $item['lcs_license'] ) ? $item['lcs_license'] : 'standard';
+			$license = isset( $item['lcs_license'] ) ? $item['lcs_license'] : lcs_default_license();
 			$item['data']->set_price( lcs_license_price( $item['product_id'], $license ) );
 		}
 	},
@@ -199,7 +301,7 @@ add_filter(
 	'woocommerce_get_item_data',
 	function ( $data, $item ) {
 		$licenses = lcs_licenses();
-		$license  = isset( $item['lcs_license'], $licenses[ $item['lcs_license'] ] ) ? $item['lcs_license'] : 'standard';
+		$license  = isset( $item['lcs_license'], $licenses[ $item['lcs_license'] ] ) ? $item['lcs_license'] : lcs_default_license();
 		$data[]   = array(
 			'key'   => __( 'License', 'lowcountry-stock' ),
 			'value' => $licenses[ $license ]['name'],
@@ -214,7 +316,7 @@ add_action(
 	'woocommerce_checkout_create_order_line_item',
 	function ( $item, $cart_item_key, $values ) {
 		$licenses = lcs_licenses();
-		$license  = isset( $values['lcs_license'], $licenses[ $values['lcs_license'] ] ) ? $values['lcs_license'] : 'standard';
+		$license  = isset( $values['lcs_license'], $licenses[ $values['lcs_license'] ] ) ? $values['lcs_license'] : lcs_default_license();
 		$item->add_meta_data( '_lcs_license', $license, true );
 		$item->add_meta_data( __( 'License', 'lowcountry-stock' ), $licenses[ $license ]['name'], true );
 		$public_id = (string) get_post_meta( $values['product_id'], '_lcs_public_id', true );
@@ -300,7 +402,7 @@ function lcs_cart_license_for( $product_id ) {
 	}
 	foreach ( WC()->cart->get_cart() as $item ) {
 		if ( (int) $item['product_id'] === (int) $product_id ) {
-			return isset( $item['lcs_license'] ) ? $item['lcs_license'] : 'standard';
+			return isset( $item['lcs_license'] ) ? $item['lcs_license'] : lcs_default_license();
 		}
 	}
 	return '';

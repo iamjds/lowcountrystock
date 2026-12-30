@@ -1,6 +1,6 @@
 <?php
 /**
- * Stock Settings: Cloudinary connection, previews/watermark, pricing classes, license tiers, storefront copy.
+ * Stock Settings: Cloudinary connection, previews/watermark, default prices, licenses, storefront copy.
  *
  * Everything is stored in a single `lcs_settings` option. Cloudinary credentials may instead be defined
  * in wp-config.php (recommended), in which case the fields are locked here.
@@ -11,7 +11,15 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Default values. Prices are placeholders until Kathleen confirms exact launch prices.
+ * License keys in display order. Stored on cart lines and orders, so don't rename them.
+ */
+function lcs_license_keys() {
+	return array( 'social', 'standard', 'extended' );
+}
+
+/**
+ * Default values. Prices and license wording are Kathleen's (Sep 21, 2026), confirmed Dec 29, 2026, when the
+ * first license was renamed from "Social" to "Personal & Social".
  */
 function lcs_settings_defaults() {
 	return array(
@@ -29,19 +37,28 @@ function lcs_settings_defaults() {
 		'watermark_opacity'        => 45,
 		'video_preview_seconds'    => 30,
 
-		// Pricing (Standard License price per class; Extended is derived).
-		'price_standard_photo'     => 39,
-		'price_premium_photo'      => 69,
-		'price_standard_video'     => 69,
-		'price_premium_video'      => 119,
-		'extended_mode'            => 'multiplier',
-		'extended_amount'          => 3,
+		// Default prices, by media type and license.
+		'price_photo_social'       => 19,
+		'price_photo_standard'     => 39,
+		'price_photo_extended'     => 99,
+		'price_video_social'       => 39,
+		'price_video_standard'     => 69,
+		'price_video_extended'     => 149,
 
 		// Licenses.
-		'license_standard_name'    => 'Standard License',
-		'license_standard_summary' => "Websites, social media, and digital marketing\nReal estate listings and presentations\nPrint marketing and advertising\nEditorial and personal projects",
+		'license_social_name'      => 'Personal & Social License',
+		'license_social_tagline'   => 'For personal use and social media.',
+		'license_social_summary'   => "Posts, Reels, Stories, and other social media content\nPersonal projects and displays",
+		'license_social_note'      => 'Does not include paid advertising or business use outside of social media.',
+		'license_standard_name'    => 'Standard Commercial License',
+		'license_standard_tagline' => 'For everyday business and marketing use.',
+		'license_standard_summary' => "Social media, websites, and email marketing\nBrochures and digital and print advertising\nReal estate and property marketing\nTourism marketing and other standard promotional uses",
+		'license_standard_note'    => '',
 		'license_extended_name'    => 'Extended Commercial License',
-		'license_extended_summary' => "Everything in the Standard License\nProducts and merchandise for resale\nPrint-on-demand and physical goods\nBroadcast, film, and large-scale campaigns",
+		'license_extended_tagline' => 'For broader, large-scale commercial use.',
+		'license_extended_summary' => "Everything in the Standard Commercial License\nRegional or national campaigns\nHigh-volume distribution\nOther large-scale commercial applications",
+		'license_extended_note'    => '',
+		'license_special_uses'     => 'Resale, redistribution, merchandise, products for resale, and other special uses are not included in any license. They require separate licensing and written permission from Lowcountry Stock.',
 		'license_page_id'          => 0,
 
 		// Storefront.
@@ -67,6 +84,25 @@ function lcs_setting( $key ) {
 		return $opts[ $key ];
 	}
 	return isset( $defaults[ $key ] ) ? $defaults[ $key ] : null;
+}
+
+/**
+ * Settings fields for one license.
+ *
+ * @param string $key   License key.
+ * @param string $label Short label for the settings screen.
+ */
+function lcs_license_fields( $key, $label ) {
+	return array(
+		/* translators: %s: license */
+		"license_{$key}_name"    => array( 'label' => sprintf( __( '%s: name', 'lowcountry-stock' ), $label ), 'type' => 'text' ),
+		/* translators: %s: license */
+		"license_{$key}_tagline" => array( 'label' => sprintf( __( '%s: one-line description', 'lowcountry-stock' ), $label ), 'type' => 'text' ),
+		/* translators: %s: license */
+		"license_{$key}_summary" => array( 'label' => sprintf( __( '%s: what it includes', 'lowcountry-stock' ), $label ), 'type' => 'textarea', 'help' => __( 'One use per line.', 'lowcountry-stock' ) ),
+		/* translators: %s: license */
+		"license_{$key}_note"    => array( 'label' => sprintf( __( '%s: what it doesn\'t include', 'lowcountry-stock' ), $label ), 'type' => 'text', 'help' => __( 'Optional.', 'lowcountry-stock' ) ),
+	);
 }
 
 /**
@@ -97,33 +133,28 @@ function lcs_settings_schema() {
 			),
 		),
 		'pricing'    => array(
-			'title'  => __( 'Pricing classes', 'lowcountry-stock' ),
-			'desc'   => __( 'Standard License price for each class. Any asset can override its own price. Working ranges: Standard Photo $29–79, Premium Photo $49–129, Standard Video $49–129, Premium Video $79–199.', 'lowcountry-stock' ),
+			'title'  => __( 'Default prices', 'lowcountry-stock' ),
+			'desc'   => __( 'What every photo and every video costs under each license. Changing a price here updates every asset that uses the default. Assets with a custom price keep it. Drone photos and videos use the same prices.', 'lowcountry-stock' ),
 			'fields' => array(
-				'price_standard_photo' => array( 'label' => __( 'Standard Photo', 'lowcountry-stock' ), 'type' => 'number', 'min' => 0, 'step' => '0.01' ),
-				'price_premium_photo'  => array( 'label' => __( 'Premium Photo', 'lowcountry-stock' ), 'type' => 'number', 'min' => 0, 'step' => '0.01' ),
-				'price_standard_video' => array( 'label' => __( 'Standard Video', 'lowcountry-stock' ), 'type' => 'number', 'min' => 0, 'step' => '0.01' ),
-				'price_premium_video'  => array( 'label' => __( 'Premium Video', 'lowcountry-stock' ), 'type' => 'number', 'min' => 0, 'step' => '0.01' ),
-				'extended_mode'        => array(
-					'label'   => __( 'Extended Commercial uplift', 'lowcountry-stock' ),
-					'type'    => 'select',
-					'options' => array(
-						'multiplier' => __( 'Multiply the Standard price', 'lowcountry-stock' ),
-						'flat'       => __( 'Add a flat amount to the Standard price', 'lowcountry-stock' ),
-					),
-				),
-				'extended_amount'      => array( 'label' => __( 'Uplift amount', 'lowcountry-stock' ), 'type' => 'number', 'min' => 0, 'step' => '0.01', 'help' => __( 'e.g. 3 = three times the Standard price (multiplier), or 100 = Standard + $100 (flat). Multiplied prices round to the nearest dollar.', 'lowcountry-stock' ) ),
+				'price_photo_social'   => array( 'label' => __( 'Photo: Personal & Social', 'lowcountry-stock' ), 'type' => 'number', 'min' => 1, 'step' => '0.01' ),
+				'price_photo_standard' => array( 'label' => __( 'Photo: Standard Commercial', 'lowcountry-stock' ), 'type' => 'number', 'min' => 1, 'step' => '0.01' ),
+				'price_photo_extended' => array( 'label' => __( 'Photo: Extended Commercial', 'lowcountry-stock' ), 'type' => 'number', 'min' => 1, 'step' => '0.01' ),
+				'price_video_social'   => array( 'label' => __( 'Video: Personal & Social', 'lowcountry-stock' ), 'type' => 'number', 'min' => 1, 'step' => '0.01' ),
+				'price_video_standard' => array( 'label' => __( 'Video: Standard Commercial', 'lowcountry-stock' ), 'type' => 'number', 'min' => 1, 'step' => '0.01' ),
+				'price_video_extended' => array( 'label' => __( 'Video: Extended Commercial', 'lowcountry-stock' ), 'type' => 'number', 'min' => 1, 'step' => '0.01' ),
 			),
 		),
 		'licenses'   => array(
-			'title'  => __( 'License tiers', 'lowcountry-stock' ),
-			'desc'   => __( 'Shown on every asset page. One line per bullet. Full legal terms live on the License Terms page.', 'lowcountry-stock' ),
-			'fields' => array(
-				'license_standard_name'    => array( 'label' => __( 'Standard tier name', 'lowcountry-stock' ), 'type' => 'text' ),
-				'license_standard_summary' => array( 'label' => __( 'Standard tier bullets', 'lowcountry-stock' ), 'type' => 'textarea' ),
-				'license_extended_name'    => array( 'label' => __( 'Extended tier name', 'lowcountry-stock' ), 'type' => 'text' ),
-				'license_extended_summary' => array( 'label' => __( 'Extended tier bullets', 'lowcountry-stock' ), 'type' => 'textarea' ),
-				'license_page_id'          => array( 'label' => __( 'License Terms page', 'lowcountry-stock' ), 'type' => 'page' ),
+			'title'  => __( 'Licenses', 'lowcountry-stock' ),
+			'desc'   => __( 'Shown on every asset page. The full terms live on the License Terms page, so keep the two in step.', 'lowcountry-stock' ),
+			'fields' => array_merge(
+				lcs_license_fields( 'social', __( 'Personal & Social', 'lowcountry-stock' ) ),
+				lcs_license_fields( 'standard', __( 'Standard Commercial', 'lowcountry-stock' ) ),
+				lcs_license_fields( 'extended', __( 'Extended Commercial', 'lowcountry-stock' ) ),
+				array(
+					'license_special_uses' => array( 'label' => __( 'Special uses', 'lowcountry-stock' ), 'type' => 'textarea', 'help' => __( 'Shown near the license choices on every asset page.', 'lowcountry-stock' ) ),
+					'license_page_id'      => array( 'label' => __( 'License Terms page', 'lowcountry-stock' ), 'type' => 'page' ),
+				)
 			),
 		),
 		'storefront' => array(
@@ -354,11 +385,13 @@ function lcs_render_guide_page() {
 			<li><strong>Browse Category</strong> (right side): pick the one broad group it belongs in, like Marsh or Beach.</li>
 			<li><strong>Search Words</strong> (right side): words someone might type to find it, e.g. <em>salt marsh, egret, fog, sunrise, Charleston</em>. Use as many as you like. Customers never see this list; it only powers search.</li>
 			<li><strong>Location</strong> (optional): the town or landmark, e.g. Folly Beach, Shem Creek.</li>
-			<li><strong>Pricing class</strong>: pick Standard or Premium. Override the price only when one asset needs a different price.</li>
+			<li><strong>Pricing</strong>: nothing to do for most assets. Photos and videos each get their default price for all three licenses, and drone work costs the same. For an exceptional piece, type a custom price next to any license. Clear the box to go back to the default.</li>
 			<li><strong>Publish.</strong> If something is missing, the asset is saved as a draft and the checklist tells you what to add.</li>
 		</ol>
 		<h2><?php esc_html_e( 'Filled in automatically', 'lowcountry-stock' ); ?></h2>
 		<p>Thumbnails, watermarked previews, video previews, media type (photo/video), orientation, resolution, and video length all come from the file itself. Drone footage is detected from DJI and other drone camera data when possible. Check the “Drone footage?” setting before you publish.</p>
+		<h2><?php esc_html_e( 'Checking licenses and prices', 'lowcountry-stock' ); ?></h2>
+		<p>Every photo and video offers the same three licenses, and the buyer picks one on the asset's page. The Assets list shows each asset's three prices in order (Personal &amp; Social / Standard Commercial / Extended Commercial) and marks the ones with a custom price. The site owner can change the default prices and license wording for everything in <strong>Assets → Stock Settings</strong>.</p>
 		<h2><?php esc_html_e( 'Uploading several similar shots', 'lowcountry-stock' ); ?></h2>
 		<p>In the Assets list, hover an existing asset and click <strong>Duplicate</strong>. The copy keeps the category, search words, location, and pricing but starts with no file. Upload the new file, change the title, and adjust anything that is different.</p>
 		<h2><?php esc_html_e( 'Please don\'t', 'lowcountry-stock' ); ?></h2>

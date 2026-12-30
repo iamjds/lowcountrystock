@@ -249,6 +249,9 @@ p { margin: 0 0 1em; }
 .license-option__uses { list-style: none; margin: 8px 0 0; padding: 0; font-size: .86rem; color: var(--ink-2); display: grid; gap: 3px; }
 .license-option__uses li { display: flex; gap: 6px; align-items: flex-start; }
 .license-option__uses .icon { width: 15px; height: 15px; margin-top: 3px; color: var(--ok); }
+.license-option__tagline { display: block; font-size: .9rem; color: var(--ink-2); }
+.license-option__note { display: block; margin-top: 8px; font-size: .82rem; color: var(--ink-2); }
+.asset-buy__special { margin: 16px 0 0; font-size: .82rem; color: var(--ink-2); }
 .license-form__actions { display: grid; gap: 8px; }
 .license-form__incart { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--ok); margin: 10px 0 0; }
 .license-form__incart .icon { width: 16px; height: 16px; }

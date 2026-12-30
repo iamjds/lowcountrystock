@@ -10,7 +10,8 @@
  *   inc/setup.php              Theme supports, menus, assets, head tags
  *   inc/template-tags.php      Rendering helpers used by templates
  *   inc/activation.php         Seed categories/terms/pages/role on theme activation
- *   inc/pricing-licensing.php  Pricing classes, license tiers, cart/order logic          (WooCommerce)
+ *   inc/pricing-licensing.php  Default + custom prices, three licenses, cart/order logic (WooCommerce)
+ *   inc/upgrade.php            One-time data updates when a deployed site gets a new version (WooCommerce)
  *   inc/admin-editor.php       Asset Upload Checklist editor, AJAX upload endpoints      (WooCommerce)
  *   inc/delivery.php           Verified downloads, emails, My Assets account page       (WooCommerce)
  *   inc/search.php             Natural search across tags/categories + catalog filters  (WooCommerce)
@@ -20,8 +21,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LCS_VERSION', '1.0.1' );
+define( 'LCS_VERSION', '1.1.0' );
 define( 'LCS_TERMS_VERSION', '1' );
+define( 'LCS_DATA_VERSION', '2' );
 define( 'LCS_DIR', get_template_directory() );
 define( 'LCS_URI', get_template_directory_uri() );
 
@@ -45,6 +47,7 @@ if ( lcs_wc_active() ) {
 	require LCS_DIR . '/inc/admin-editor.php';
 	require LCS_DIR . '/inc/delivery.php';
 	require LCS_DIR . '/inc/search.php';
+	require LCS_DIR . '/inc/upgrade.php';
 } else {
 	add_action(
 		'admin_notices',

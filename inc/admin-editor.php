@@ -79,7 +79,7 @@ add_filter(
 add_action(
 	'woocommerce_product_options_general_product_data',
 	function () {
-		echo '<p class="lcs-price-note">' . esc_html__( 'Prices are set by the pricing class in the Asset Upload Checklist above. Use WooCommerce coupons for time-limited promotions.', 'lowcountry-stock' ) . '</p>';
+		echo '<p class="lcs-price-note">' . esc_html__( 'Prices are set in the Asset Upload Checklist above. Use WooCommerce coupons for time-limited promotions.', 'lowcountry-stock' ) . '</p>';
 	}
 );
 
@@ -156,17 +156,26 @@ function lcs_editor_payload( $post_id ) {
 		'thumb_url'         => lcs_asset_url( $a, 'thumb' ),
 		'preview_url'       => lcs_asset_url( $a, 'preview' ),
 		'poster_url'        => $a['is_video'] ? lcs_asset_url( $a, 'poster' ) : '',
-		'suggested_class'   => '' !== $a['public_id'] ? lcs_suggest_pricing_class( $post_id ) : '',
 		'post_status'       => get_post_status( $post_id ),
 	);
+}
+
+/**
+ * Default prices for the editor: resource type => license => price.
+ */
+function lcs_editor_default_prices() {
+	$out = array();
+	foreach ( array( 'image', 'video' ) as $type ) {
+		foreach ( lcs_license_keys() as $license ) {
+			$out[ $type ][ $license ] = lcs_default_price( $type, $license );
+		}
+	}
+	return $out;
 }
 
 function lcs_render_asset_editor( $post ) {
 	wp_nonce_field( 'lcs_asset_save', 'lcs_asset_nonce' );
 	$configured = LCS_Cloudinary::is_configured();
-	$class      = lcs_pricing_class( $post->ID );
-	$override   = get_post_meta( $post->ID, '_lcs_price_override', true );
-	$ext        = get_post_meta( $post->ID, '_lcs_extended_override', true );
 	$drone      = get_post_meta( $post->ID, '_lcs_drone', true );
 	$licenses   = lcs_licenses();
 	?>
@@ -227,30 +236,29 @@ function lcs_render_asset_editor( $post ) {
 				</p>
 
 				<h3 class="lcs-editor__h"><?php esc_html_e( '3. Pricing', 'lowcountry-stock' ); ?></h3>
+				<p class="description"><?php esc_html_e( 'Every photo and video offers these three licenses at the default price. For an exceptional piece, type a custom price next to any license. Leave a box empty to use the default.', 'lowcountry-stock' ); ?></p>
 				<table class="lcs-pricing">
-					<tr>
-						<th><label for="lcs_pricing_class"><?php esc_html_e( 'Pricing class', 'lowcountry-stock' ); ?></label></th>
-						<td>
-							<select name="lcs_pricing_class" id="lcs_pricing_class">
-								<option value=""><?php esc_html_e( '— Choose —', 'lowcountry-stock' ); ?></option>
-								<?php foreach ( lcs_pricing_classes() as $key => $def ) : ?>
-									<option value="<?php echo esc_attr( $key ); ?>" data-price="<?php echo esc_attr( $def['price'] ); ?>" <?php selected( $class, $key ); ?>>
-										<?php echo esc_html( $def['label'] . ' (' . html_entity_decode( wp_strip_all_tags( wc_price( $def['price'] ) ) ) . ')' ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-						</td>
-					</tr>
-					<tr>
-						<th><label for="lcs_price_override"><?php echo esc_html( sprintf( /* translators: %s license name */ __( '%s price override', 'lowcountry-stock' ), $licenses['standard']['name'] ) ); ?></label></th>
-						<td><input type="number" min="0" step="0.01" name="lcs_price_override" id="lcs_price_override" value="<?php echo esc_attr( $override ); ?>" placeholder="<?php esc_attr_e( 'Use class price', 'lowcountry-stock' ); ?>"></td>
-					</tr>
-					<tr>
-						<th><label for="lcs_extended_override"><?php echo esc_html( sprintf( /* translators: %s license name */ __( '%s price override', 'lowcountry-stock' ), $licenses['extended']['name'] ) ); ?></label></th>
-						<td><input type="number" min="0" step="0.01" name="lcs_extended_override" id="lcs_extended_override" value="<?php echo esc_attr( $ext ); ?>" placeholder="<?php esc_attr_e( 'Calculated', 'lowcountry-stock' ); ?>"></td>
-					</tr>
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'License', 'lowcountry-stock' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Default price', 'lowcountry-stock' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Custom price', 'lowcountry-stock' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Buyer pays', 'lowcountry-stock' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $licenses as $key => $license ) : ?>
+							<?php $override = lcs_price_override( $post->ID, $key ); ?>
+							<tr data-lcs-license="<?php echo esc_attr( $key ); ?>">
+								<th scope="row"><label for="<?php echo esc_attr( 'lcs_override_' . $key ); ?>"><?php echo esc_html( $license['name'] ); ?></label></th>
+								<td data-lcs-default></td>
+								<td><input type="number" min="0" step="0.01" name="lcs_override[<?php echo esc_attr( $key ); ?>]" id="<?php echo esc_attr( 'lcs_override_' . $key ); ?>" value="<?php echo $override > 0 ? esc_attr( $override ) : ''; ?>" placeholder="<?php esc_attr_e( 'Use default', 'lowcountry-stock' ); ?>"></td>
+								<td data-lcs-final></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
 				</table>
-				<p class="description" data-lcs-price-summary></p>
+				<p class="lcs-price-warning" data-lcs-price-warning hidden></p>
 			</div>
 
 			<aside class="lcs-editor__side">
@@ -261,9 +269,8 @@ function lcs_render_asset_editor( $post ) {
 					<li data-check="description"><?php esc_html_e( 'Description (main editor)', 'lowcountry-stock' ); ?></li>
 					<li data-check="category"><?php esc_html_e( 'Browse category: the broad group, e.g. Marsh', 'lowcountry-stock' ); ?></li>
 					<li data-check="tags"><?php esc_html_e( 'Search words: what someone might type', 'lowcountry-stock' ); ?></li>
-					<li data-check="pricing"><?php esc_html_e( 'Pricing class', 'lowcountry-stock' ); ?></li>
 				</ul>
-				<p class="description"><?php esc_html_e( 'Filled in automatically from the file: thumbnails, watermarked previews, video preview, media type, orientation, resolution, and video length.', 'lowcountry-stock' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Filled in automatically from the file: thumbnails, watermarked previews, video preview, media type, orientation, resolution, video length, and default prices.', 'lowcountry-stock' ); ?></p>
 				<p><a href="<?php echo esc_url( admin_url( 'edit.php?post_type=product&page=lcs-guide' ) ); ?>"><?php esc_html_e( 'Open the upload guide', 'lowcountry-stock' ); ?></a></p>
 			</aside>
 		</div>
@@ -296,14 +303,8 @@ add_action(
 					'postId'     => (int) $post_id,
 					'defaultCat' => (int) get_option( 'default_product_cat' ),
 					'currency'   => html_entity_decode( get_woocommerce_currency_symbol() ),
-					'extended'   => array(
-						'mode'   => lcs_setting( 'extended_mode' ),
-						'amount' => (float) lcs_setting( 'extended_amount' ),
-					),
-					'licenses'   => array(
-						'standard' => lcs_licenses()['standard']['name'],
-						'extended' => lcs_licenses()['extended']['name'],
-					),
+					'licenses'   => wp_list_pluck( lcs_licenses(), 'name' ),
+					'prices'     => lcs_editor_default_prices(),
 					'asset'      => $post_id ? lcs_editor_payload( $post_id ) : null,
 					'i18n'       => array(
 						'replaceConfirm' => __( 'Replace the current file? The old file will be removed from Cloudinary.', 'lowcountry-stock' ),
@@ -316,6 +317,10 @@ add_action(
 						'ready'          => __( 'Previews are ready.', 'lowcountry-stock' ),
 						'stillWorking'   => __( 'Still processing. Click "Check previews" in a few minutes.', 'lowcountry-stock' ),
 						'droneDetected'  => __( 'Detected from the file\'s camera data. Change it if that\'s wrong.', 'lowcountry-stock' ),
+						/* translators: 1: license name, 2: lower license name */
+						'priceOrder'     => __( 'Check this: %1$s now costs less than %2$s. You may want a custom price on both.', 'lowcountry-stock' ),
+						'photo'          => __( 'photo', 'lowcountry-stock' ),
+						'video'          => __( 'video', 'lowcountry-stock' ),
 						'missing'        => __( 'Still needed before this asset can go live:', 'lowcountry-stock' ),
 						'allSet'         => __( 'Checklist complete. Ready to publish.', 'lowcountry-stock' ),
 					),
@@ -400,9 +405,6 @@ add_action(
 		update_post_meta( $post_id, '_lcs_uploaded_at', time() );
 		update_post_meta( $post_id, '_lcs_previews_ready', 0 );
 		update_post_meta( $post_id, '_lcs_drone', lcs_detect_drone( $resource, $filename ) ? 'yes' : 'no' );
-		if ( ! lcs_pricing_class( $post_id ) ) {
-			update_post_meta( $post_id, '_lcs_pricing_class', lcs_suggest_pricing_class( $post_id ) );
-		}
 
 		lcs_apply_asset_terms( $post_id );
 		lcs_sync_product( $post_id );
@@ -411,9 +413,7 @@ add_action(
 			lcs_maybe_destroy_master( $old_id, $old_rt ? $old_rt : $rt, $post_id );
 		}
 
-		$payload                  = lcs_editor_payload( $post_id );
-		$payload['pricing_class'] = lcs_pricing_class( $post_id );
-		wp_send_json_success( $payload );
+		wp_send_json_success( lcs_editor_payload( $post_id ) );
 	}
 );
 
@@ -506,17 +506,9 @@ add_action(
 		if ( ! isset( $_POST['lcs_asset_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['lcs_asset_nonce'] ) ), 'lcs_asset_save' ) ) {
 			return;
 		}
-		$class = isset( $_POST['lcs_pricing_class'] ) ? sanitize_key( wp_unslash( $_POST['lcs_pricing_class'] ) ) : '';
-		if ( isset( lcs_pricing_classes()[ $class ] ) ) {
-			update_post_meta( $post_id, '_lcs_pricing_class', $class );
-		} else {
-			delete_post_meta( $post_id, '_lcs_pricing_class' );
-		}
-		foreach ( array(
-			'lcs_price_override'    => '_lcs_price_override',
-			'lcs_extended_override' => '_lcs_extended_override',
-		) as $field => $meta ) {
-			$val = isset( $_POST[ $field ] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ) ) : '';
+		$overrides = isset( $_POST['lcs_override'] ) && is_array( $_POST['lcs_override'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['lcs_override'] ) ) : array();
+		foreach ( lcs_price_override_keys() as $license => $meta ) {
+			$val = isset( $overrides[ $license ] ) ? wc_format_decimal( $overrides[ $license ], 2 ) : '';
 			if ( '' !== $val && (float) $val > 0 ) {
 				update_post_meta( $post_id, $meta, $val );
 			} else {
@@ -641,7 +633,7 @@ add_action(
 add_filter(
 	'manage_edit-product_columns',
 	function ( $columns ) {
-		unset( $columns['sku'], $columns['is_in_stock'] );
+		unset( $columns['sku'], $columns['is_in_stock'], $columns['taxonomy-product_brand'] );
 		$out = array();
 		foreach ( $columns as $key => $label ) {
 			$out[ $key ] = $label;

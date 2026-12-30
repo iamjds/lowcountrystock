@@ -86,7 +86,7 @@ $lcs_latest   = lcs_query_assets( array( 'posts_per_page' => 18 ) );
 	<div class="container value-props">
 		<div>
 			<h3><?php esc_html_e( 'Royalty-free licensing', 'lowcountry-stock' ); ?></h3>
-			<p><?php esc_html_e( 'Pay once and use it across your marketing. Two simple license options, with no subscription.', 'lowcountry-stock' ); ?></p>
+			<p><?php esc_html_e( 'Pay once, with no subscription. Three simple licenses for social media, everyday business, and large-scale campaigns.', 'lowcountry-stock' ); ?></p>
 		</div>
 		<div>
 			<h3><?php esc_html_e( 'Instant, full-res download', 'lowcountry-stock' ); ?></h3>

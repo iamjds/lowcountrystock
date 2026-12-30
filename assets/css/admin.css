@@ -35,8 +35,14 @@
 .lcs-file__status.is-pending { background: #fcf9e8; color: #614a00; }
 .lcs-file__actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-.lcs-pricing th { text-align: left; padding: 4px 16px 4px 0; font-weight: 500; }
-.lcs-pricing td { padding: 4px 0; }
+.lcs-pricing { margin-top: 8px; border-collapse: collapse; }
+.lcs-pricing th { text-align: left; padding: 6px 20px 6px 0; font-weight: 500; }
+.lcs-pricing thead th { color: #646970; font-size: 12px; border-bottom: 1px solid #dcdcde; }
+.lcs-pricing td { padding: 6px 20px 6px 0; }
+.lcs-pricing input { width: 120px; }
+.lcs-pricing [data-lcs-final] { font-weight: 600; }
+.lcs-pricing .is-custom [data-lcs-default] { color: #8c8f94; text-decoration: line-through; }
+.lcs-price-warning { margin: 8px 0 0; padding: 8px 12px; border-radius: 4px; background: #fcf9e8; color: #614a00; }
 
 .lcs-editor__side { background: #f6f7f7; border-radius: 8px; padding: 4px 16px 12px; align-self: start; }
 .lcs-checklist { list-style: none; margin: 0 0 12px; padding: 0; }
@@ -54,7 +60,7 @@
 #woocommerce-product-data .options_group.pricing,
 #woocommerce-product-data .product-data-wrapper .type_box select#product-type { display: none !important; }
 
-.lcs-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.lcs-pill { display: inline-block; background: #f0f0f1; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
 .lcs-pill--ok { background: #edfaef; color: #00450c; }
 .lcs-pill--warn { background: #fcf9e8; color: #614a00; }
 .column-lcs_file { width: 14%; }
@@ -66,3 +72,7 @@
 .lcs-test-result.is-error { color: #d63638; }
 .lcs-guide ol li { margin-bottom: 8px; max-width: 780px; }
 .lcs-guide p { max-width: 780px; }
+
+/* Prices are set in the Asset Upload Checklist, so hide WooCommerce's own price boxes in Quick Edit and Bulk Edit. */
+#woocommerce-fields .price_fields,
+#woocommerce-fields-bulk .inline-edit-group:has([name="change_regular_price"], [name="change_sale_price"]) { display: none !important; }

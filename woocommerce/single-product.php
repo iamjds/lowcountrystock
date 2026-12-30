@@ -20,8 +20,9 @@ while ( have_posts() ) :
 	$lcs_a        = lcs_asset( $lcs_id );
 	$lcs_licenses = lcs_licenses();
 	$lcs_terms    = lcs_license_terms_url();
+	$lcs_draft    = lcs_license_draft_url();
 	$lcs_in_cart  = lcs_cart_license_for( $lcs_id );
-	$lcs_selected = $lcs_in_cart ? $lcs_in_cart : 'standard';
+	$lcs_selected = $lcs_in_cart ? $lcs_in_cart : lcs_default_license();
 	$lcs_cats     = get_the_terms( $lcs_id, 'product_cat' );
 	$lcs_cat      = ( $lcs_cats && ! is_wp_error( $lcs_cats ) ) ? $lcs_cats[0] : null;
 	$lcs_tags     = get_the_terms( $lcs_id, 'product_tag' );
@@ -106,12 +107,18 @@ while ( have_posts() ) :
 											<span class="license-option__name"><?php echo esc_html( $lcs_license['name'] ); ?></span>
 											<span class="license-option__price"><?php echo wp_kses_post( wc_price( $lcs_price ) ); ?></span>
 										</span>
+										<?php if ( $lcs_license['tagline'] ) : ?>
+											<span class="license-option__tagline"><?php echo esc_html( $lcs_license['tagline'] ); ?></span>
+										<?php endif; ?>
 										<?php if ( $lcs_license['summary'] ) : ?>
 											<ul class="license-option__uses">
 												<?php foreach ( $lcs_license['summary'] as $lcs_line ) : ?>
 													<li><?php echo lcs_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $lcs_line ); ?></li>
 												<?php endforeach; ?>
 											</ul>
+										<?php endif; ?>
+										<?php if ( $lcs_license['note'] ) : ?>
+											<span class="license-option__note"><?php echo esc_html( $lcs_license['note'] ); ?></span>
 										<?php endif; ?>
 									</span>
 								</label>
@@ -146,6 +153,12 @@ while ( have_posts() ) :
 					<li><?php echo lcs_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'Royalty-free. Pay once, no subscription.', 'lowcountry-stock' ); ?></li>
 					<li><?php echo lcs_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'Re-download any time from your email or account', 'lowcountry-stock' ); ?></li>
 				</ul>
+				<?php if ( lcs_setting( 'license_special_uses' ) ) : ?>
+					<p class="asset-buy__special"><?php echo esc_html( lcs_setting( 'license_special_uses' ) ); ?></p>
+				<?php endif; ?>
+				<?php if ( ! $lcs_terms && $lcs_draft ) : ?>
+					<p class="asset-buy__terms"><a href="<?php echo esc_url( $lcs_draft ); ?>"><?php esc_html_e( 'Review the draft license terms →', 'lowcountry-stock' ); ?></a> <small><?php esc_html_e( '(only site editors see this link)', 'lowcountry-stock' ); ?></small></p>
+				<?php endif; ?>
 				<?php if ( $lcs_terms ) : ?>
 					<p class="asset-buy__terms"><a href="<?php echo esc_url( $lcs_terms ); ?>"><?php esc_html_e( 'Compare licenses and read the full terms →', 'lowcountry-stock' ); ?></a></p>
 				<?php endif; ?>
